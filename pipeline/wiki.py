@@ -6,8 +6,18 @@ Solo libreria standard.
 import json, math, time, urllib.error, urllib.parse, urllib.request
 
 UA = "GeoGrafica-pipeline/0.1 (personal educational project)"
+# Wikimedia dal 2026 concede 10 richieste al minuto a chi non dice come contattarlo e 200 con un indirizzo: il contatto e' il
+# repository pubblico dei quartieri (consenso dell'autore, 2026-12-05) e va **solo** ai loro siti
+UA_WIKIMEDIA = "GeoGrafica-pipeline/0.1 (https://github.com/pudiadev-max/geografica-hoods; personal educational project)"
+WIKIMEDIA = ("wikimedia.org", "wikipedia.org", "wikidata.org", "wikivoyage.org", "mediawiki.org")
 _last = [0.0]
-MIN_GAP = 0.25  # secondi tra due richieste
+MIN_GAP = 0.35  # secondi tra due richieste: sotto le 200 al minuto
+
+
+def agent(url):
+    """User-Agent per questo indirizzo: con il contatto solo verso i siti di Wikimedia."""
+    host = urllib.parse.urlsplit(url).hostname or ""
+    return UA_WIKIMEDIA if any(host == d or host.endswith("." + d) for d in WIKIMEDIA) else UA
 
 
 def get_json(url, tries=6):
@@ -16,7 +26,7 @@ def get_json(url, tries=6):
         if wait > 0:
             time.sleep(wait)
         _last[0] = time.time()
-        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+        req = urllib.request.Request(url, headers={"User-Agent": agent(url), "Accept": "application/json"})
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 return json.load(r)
@@ -71,7 +81,7 @@ def wb_entities(ids, props="claims|labels|sitelinks|descriptions", langs="it|en"
     return out
 
 
-QLEVER = "https://qlever.cs.uni-freiburg.de/api/wikidata"
+QLEVER = "https://qlever.dev/api/wikidata"
 QPREFIX = """PREFIX wd: <http://www.wikidata.org/entity/>
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
