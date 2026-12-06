@@ -1,17 +1,22 @@
-# GeoGrafica — confini dei quartieri (da OpenStreetMap)
+# GeoGrafica — quartieri e impronte delle città (da OpenStreetMap)
 
-Database dei confini dei quartieri di 177 città (35 italiane), usato dal livello *Quartieri* dell'app Android **GeoGrafica**.
-È un **database derivato da OpenStreetMap** e, come tale, è offerto con la stessa licenza.
+Due database usati dall'app Android **GeoGrafica**: `hoods.json`, i confini dei quartieri di 177 città (35 italiane), per il livello *Quartieri*; e
+`cities.json`, le **impronte di 226 città** (forma, acqua e fiumi), per il gioco *Impronta della città* e per la carta di ogni città nella Mappa.
+Sono **database derivati da OpenStreetMap** e, come tali, sono offerti con la stessa licenza.
 
 ## Licenza e attribuzione
 
 - Dati: **© contributori di OpenStreetMap**, licenza [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
-  (testo in `LICENSE`, vale per `hoods.json`). Informazioni sul copyright di OSM: <https://www.openstreetmap.org/copyright>.
+  (testo in `LICENSE`, vale per `hoods.json` e per `cities.json`, con le eccezioni sotto). Informazioni sul copyright di OSM: <https://www.openstreetmap.org/copyright>.
 - Chi riutilizza `hoods.json` deve citare OpenStreetMap, mantenere la stessa licenza per i database derivati e rendere
   disponibili le modifiche (share-alike), secondo i termini dell'ODbL.
 - **Eccezione: Il Cairo e Alessandria d'Egitto** non vengono da OpenStreetMap ma da [geoBoundaries](https://www.geoboundaries.org)
   (gbOpen EGY ADM2, dati CAPMAS 2020 via OCHA/HDX), licenza **[CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/)**:
-  per quelle due città vale quella licenza. I contorni sono stati semplificati e riproiettati; nessun avallo dell'ente.
+  per quelle due città vale quella licenza, sia per i quartieri sia per la forma in `cities.json`. I contorni sono stati semplificati e riproiettati;
+  nessun avallo dell'ente.
+- **Eccezione: diciotto città di `cities.json`** (La Paz, Guayaquil, Kumasi, Rangoon, Maracaibo, Khartoum, Pune, Faisalabad, Rawalpindi, Abuja, più
+  Riyadh, Aleppo, Jeddah, Luanda, Durban, Tripoli, Antananarivo, Ad Damman, che non hanno una voce nel registro) hanno ancora la forma di
+  [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) (dominio pubblico), ritagliata dall'acqua di OpenStreetMap. Il registro dice quali (`status: attuale`).
 - Estrazione: le prime 46 città il 2026-09-30, con i nomi `sub` aggiunti il 2026-10-01 (attraverso l'endpoint SPARQL di
   [QLever](https://qlever.cs.uni-freiburg.de/osm-planet) su OpenStreetMap); le città del mondo il 2026-12-01 e 02.
 - **Script** in `pipeline/`: licenza **MIT** (`pipeline/LICENSE`). La licenza ODbL (`LICENSE`) riguarda i dati, la MIT il codice.
@@ -29,6 +34,23 @@ Database dei confini dei quartieri di 177 città (35 italiane), usato dal livell
 
 Le coordinate sono in **km** in una proiezione equirettangolare locale centrata su (`lat`, `lon`), con y verso nord. I contorni
 sono semplificati (tolleranza proporzionale alla dimensione della città): servono a un gioco, non alla cartografia di precisione.
+
+## Impronte delle città (`cities.json`)
+
+Lista di 226 città. Per ciascuna: `id`, `name`, `iso`, `lat`, `lon` (il punto della città), `pop`, `area_km2`, `extent` (riquadro `[x0, y0, x1, y1]` della forma, km), e tre
+insiemi di coordinate nello stesso sistema locale dei quartieri (km, equirettangolare centrato su `lat`, `lon`, y verso nord):
+
+| campo | significato |
+|---|---|
+| `city` | la **forma**: il confine ufficiale della città (OpenStreetMap, o geoBoundaries per Il Cairo e Alessandria) **meno il mare**; l'anello esterno in un verso, i buchi (enclave, isole) nel verso opposto |
+| `water` | l'acqua da disegnare **sopra** la forma: mare, laghi, specchi d'acqua (OpenStreetMap; per le inquadrature oltre 300 km i laghi sono di Natural Earth 10m e le coste di OpenStreetMap) |
+| `rivers` | i fiumi come polilinee |
+
+Gli altri campi (`cont`, `sub`, `region`, `fame`) servono all'app. Il registro dei confini scelti, con il livello e la nota di revisione di ogni città, è in
+`pipeline/content/city_boundaries.json` (`status`: `approvata` e `autonoma` hanno la forma nuova, `attuale` quella di Natural Earth); le 33 città aggiunte
+(30 italiane, Praga, Amsterdam, Zurigo) sono in `pipeline/content/city_additions.json`. `pipeline/36_city_boundaries.py` scarica i confini, `pipeline/37_footprints.py`
+calcola le forme e l'acqua (anteprima) e le applica; `35_ghsl_download.py` serve solo a un controllo interno (la quota di terra costruita) e nessun dato GHSL è nel
+database. Gli script vanno lanciati dentro il progetto dell'app (usano le sue cartelle `app/src/main/assets` e `pipeline/cache`).
 
 ## Come sono scelte le zone
 
@@ -48,7 +70,9 @@ pip install shapely
 python pipeline/60_italy_cities.py   # elenco dei comuni italiani da Wikidata (QLever)
 python pipeline/61_osm_hoods.py      # scrive app/src/main/assets/hoods.json (copia pubblicata qui in hoods.json)
 python pipeline/62_hood_names.py     # aggiunge `sub` alle zone numerate (Municipio 9 → Niguarda · Affori · ...)
-python pipeline/64_world_hoods.py    # città del mondo; usa l'elenco dei confini di città del progetto dell'app, non pubblicato qui
+python pipeline/64_world_hoods.py    # città del mondo; usa il registro dei confini (pipeline/content/city_boundaries.json)
+python pipeline/36_city_boundaries.py  # confini delle città del registro (OpenStreetMap)
+python pipeline/37_footprints.py       # forme e acqua (anteprima); con --applica le scrive in cities.json
 ```
 
 ## Città incluse (177, 4612 zone, 121 con `sub`)
